@@ -9,11 +9,17 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
+echo "[+] Stopping existing zram swap if active..."
+swapoff /dev/zram0 2>/dev/null || true
+modprobe -r zram 2>/dev/null || true
+
 echo "[+] Loading zram module..."
 modprobe zram num_devices=1
 
 echo "[+] Configuring zram algorithm (zstd/lz4)..."
-echo "zstd" > /sys/block/zram0/comp_algorithm || echo "lz4" > /sys/block/zram0/comp_algorithm
+if ! echo "zstd" > /sys/block/zram0/comp_algorithm 2>/dev/null; then
+    echo "lz4" > /sys/block/zram0/comp_algorithm || true
+fi
 
 echo "[+] Setting zram disk size (2GB)..."
 echo "2G" > /sys/block/zram0/disksize
