@@ -1,0 +1,23 @@
+[Unit]
+Description=Lighter Lit Motion Explorer (FastAPI + SQLite + DuckDB)
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/lighter
+ExecStart=/home/pi/lighter/.venv/bin/uvicorn lighter.server:app --host 0.0.0.0 --port 8080 --workers 2
+Restart=always
+RestartSec=5
+
+# Task 3: Resource Guardrails for Pi 4
+CPUQuota=300%
+MemoryMax=3.5G
+MemoryHigh=3.0G
+
+# Hardening
+ProtectSystem=full
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
