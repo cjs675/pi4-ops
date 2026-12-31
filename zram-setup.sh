@@ -9,12 +9,20 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-echo "[+] Stopping existing zram swap if active..."
+echo "[+] Resetting existing zram device..."
 swapoff /dev/zram0 2>/dev/null || true
+if [[ -f /sys/block/zram0/reset ]]; then
+    echo 1 > /sys/block/zram0/reset 2>/dev/null || true
+fi
 modprobe -r zram 2>/dev/null || true
 
 echo "[+] Loading zram module..."
 modprobe zram num_devices=1
+
+# Wait briefly for zram0 to appear
+while [[ ! -b /dev/zram0 ]]; do
+    sleep 0.1
+done
 
 echo "[+] Configuring zram algorithm (zstd/lz4)..."
 if ! echo "zstd" > /sys/block/zram0/comp_algorithm 2>/dev/null; then
