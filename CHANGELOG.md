@@ -141,10 +141,13 @@ applied, when, and how.
 
 ### Hardening: oomd, memory caps, guardian alerts, config backup
 
-- `[host]` Installed and enabled `systemd-oomd`. It cannot activate until the
-  kernel exposes PSI: `psi=1` was appended to `/boot/firmware/cmdline.txt`,
-  effective on next reboot (verify `/proc/pressure/memory` exists and
-  `systemctl is-active systemd-oomd` after rebooting).
+- `[host]` Installed and enabled `systemd-oomd`. Two kernel gates had to be
+  opened first: `psi=1` (PSI) and `cgroup_enable=memory cgroup_memory=1`
+  appended to `/boot/firmware/cmdline.txt` — the Pi firmware otherwise boots
+  with `cgroup_disable=memory`, which also meant **prior `MemoryMax` caps were
+  silently unenforced**. After reboot: PSI present, memory controller in
+  `cgroup.controllers`/`subtree_control`, `systemd-oomd` socket+service active,
+  per-service `memory.current` accounting live, caps now enforced.
 - `[host]` Added generous `MemoryMax` drop-ins for the previously uncapped
   user services: `drain-dir` 128M, `cf-main` 256M, `beszel-hub` 256M,
   `beszel-agent` 128M, `pihole-FTL` 256M, `rclone-azcold` 768M. System units
