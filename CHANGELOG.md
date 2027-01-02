@@ -82,6 +82,10 @@ applied, when, and how.
   reclaimed ~580 MB of SD card. The installed `codex` CLI is untouched; CI
   autofix still resolves it.
 
+- `[host]` Deregistered the stale **offline** `pi4` runner (id 2) from
+  `cjs675/ci-tester` on GitHub. The `lit-explorer` runner is untouched. Only the
+  orphaned systemd unit is left on the Pi — see open items.
+
 ### Credential remediation (Azure storage key)
 
 - `[host]` The `azcold` account key (`cjsilvacold2027`) was found in plaintext in
@@ -160,7 +164,11 @@ applied, when, and how.
 
 ## Open items
 
-1. `[host]` Delete the leftover `ci-tester` runner unit (enabled, inactive):
+1. `[host]` Delete the orphaned `ci-tester` runner unit (enabled, inactive). Its
+   `ExecStart` points at `/home/data/development/test/.github/workflows/actions-runner/runsvc.sh`,
+   which no longer exists — `/home/data/development/` is empty — so it would fail
+   if it ever started. The GitHub half is already done (its offline runner
+   registration was deregistered):
 
    ```bash
    sudo systemctl disable --now actions.runner.cjs675-ci-tester.pi4.service
@@ -168,8 +176,6 @@ applied, when, and how.
            /etc/systemd/system/multi-user.target.wants/actions.runner.cjs675-ci-tester.pi4.service
    sudo systemctl daemon-reload && sudo systemctl reset-failed
    ```
-
-   Then remove it in GitHub → `cjs675/ci-tester` → Settings → Actions → Runners.
 
 2. `[host]` **Credential exposure — remediated, one step left.** The Azure
    storage account key that sat in plaintext in shell history has been rotated;
