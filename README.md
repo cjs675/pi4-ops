@@ -5,10 +5,17 @@ Designed for self-hosted edge servers (e.g. running `lighter` / `lit motion` via
 
 ## Contents
 - `BASELINE.md`: Before-state analysis and goals for the Pi 4 host optimizations.
-- `zram-setup.sh`: Compressed in-memory swap configuration.
+- `pi-watchdog.py` + `pi-watchdog.service`: thermal guardian — monitors CPU
+  temperature and throttling flags, and enforces graduated fail-safes
+  (warn → shed load → graceful poweroff → panic). Thresholds are `PI_WATCHDOG_*`
+  environment variables; see the unit for the deployed values.
 - `tune-sysctl.sh`: Kernel memory / dirty-page tuning (`/etc/sysctl.d/99-pi4-ops.conf`).
-- `tmpfs-wal.md`: Staging transient SQLite WAL/shm and DuckDB temp space in RAM.
-- `pi-watchdog.py`: Thermal and voltage throttling monitoring daemon.
+- `tmpfs-wal.md`: `tmpfs` staging notes — see the status block at the top; only
+  the mount is in place, and the DuckDB half is deliberately not applied.
+- `zram-setup.sh`: Manual zram swap setup. **Superseded** — zram is owned by
+  `rpi-swap` (generated `dev-zram0.swap`) and running this script would fight it
+  (`swapoff /dev/zram0`, `modprobe -r zram`). Kept only as a record.
 
 Application units (`drain-lit.service`, etc.) live in the host's
-`/etc/systemd/system`, not in this repo.
+`/etc/systemd/system`, not in this repo. `pi-watchdog.service` is the exception:
+its source lives here and is installed to `/etc/systemd/system`.
