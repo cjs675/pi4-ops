@@ -64,8 +64,8 @@ applied, when, and how.
 - `[repo]` Raised the arena scheduled wait in `lighter` from 120 s to 300 s
   (`LIT_ARENA_REFRESH_INTERVAL_S`, commit `96e64eb`) and raised
   `DEFAULT_CACHE_TTL_S` from 300 s to 600 s so the served cache does not age out
-  between scheduled refreshes. The loop period is therefore ~324 s: about 24 s
-  of refresh plus a 300 s wait (see the follow-up below).
+  between scheduled refreshes. The loop period is therefore ~316 s: about 16 s
+  of refresh plus a 300 s wait (see the follow-ups below).
 - `[host]` Deployed only the two changed source files to the live checkout
   (its `server.py` predates the profile-prewarm work in Mac `main`, so the whole
   file was intentionally not copied) and restarted `drain-lit`. Service is active
@@ -88,6 +88,14 @@ applied, when, and how.
   the Pi, with existing batched-vs-individual parity tests passing.
 - `[host]` Deployed the optimized `arena.py`/`alpha.py` and restarted
   `drain-lit` (active, HTTP 200).
+- `[repo]` Replaced the refresh path's per-account fill dictionaries with
+  compact tuples and a fused compact collapse+simulate (`f2e3afe`). Exact
+  payload parity vs the dict path was verified on a static snapshot of the
+  live DB (all 12 combinations).
+- `[host]` Deployed the compact `arena.py`. Full worker refresh measured at
+  **15.4 s** (was 37.8 s originally). Scheduled workers pick the new code up
+  per spawn; restart `drain-lit` once to also load it in the server process
+  for on-demand stale refreshes.
 
 ### Host hygiene
 
