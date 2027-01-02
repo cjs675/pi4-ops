@@ -96,6 +96,14 @@ applied, when, and how.
   **15.4 s** (was 37.8 s originally). Scheduled workers pick the new code up
   per spawn; restart `drain-lit` once to also load it in the server process
   for on-demand stale refreshes.
+- `[repo]` All-time refresh now uses persisted collapsed events and
+  per-account simulator checkpoints, built incrementally from a trade cursor
+  (`4fde263`); rolling windows read a 30-day hot slice. Exact parity vs the
+  dict implementation verified on a static snapshot of the live DB, including
+  a checkpoint-resumed refresh (44.1 s cold build → 15.8 s resumed).
+- `[host]` Deployed the events/checkpoints `arena.py`. Scheduled workers use
+  it immediately; the server process still needs one restart
+  (`sudo systemctl restart drain-lit`) to load it for on-demand paths.
 
 ### Host hygiene
 
