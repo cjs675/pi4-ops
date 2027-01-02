@@ -20,7 +20,9 @@ Environment=PI_WATCHDOG_SHED_C=82
 Environment=PI_WATCHDOG_SHUTDOWN_C=88
 Environment=PI_WATCHDOG_PANIC_C=92
 Environment=PI_WATCHDOG_SHUTDOWN_ACTION=poweroff
-Environment=PI_WATCHDOG_SHED_UNITS=drain-lit drain-ink drain-eyes drain-dir gpu-market
+# Quoted: unquoted Environment= splits on whitespace and would keep only the
+# first unit, silently shedding just one of the five.
+Environment="PI_WATCHDOG_SHED_UNITS=drain-lit drain-ink drain-eyes drain-dir gpu-market"
 Environment=PI_WATCHDOG_ENFORCE=1
 
 ExecStart=/usr/bin/python3 /home/data/pi4-ops/pi-watchdog.py
