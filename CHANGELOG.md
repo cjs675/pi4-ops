@@ -139,6 +139,12 @@ applied, when, and how.
   been disguising it); and removed the orphaned `ci-tester` unit. The Pi now runs
   a single registered runner, `lit-explorer`.
 
+### Documentation
+
+- `[repo]` Added `HANDOFF.md`: consolidated host state (security, performance,
+  optimizations, failsafes, open items) as of the 2027-01-01 snapshot after
+  the memcg/oomd reboot.
+
 ### Hardening: oomd, memory caps, guardian alerts, config backup
 
 - `[host]` Installed and enabled `systemd-oomd`. Two kernel gates had to be

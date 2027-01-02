@@ -4,6 +4,8 @@ Raspberry Pi 4 operations, hosting configurations, hardware optimizations, and s
 Designed for self-hosted edge servers (e.g. running `lighter` / `lit motion` via SQLite + DuckDB).
 
 ## Contents
+- `HANDOFF.md`: current host state — security posture, performance findings,
+  optimizations applied, failsafes, open items. Start here.
 - `CHANGELOG.md`: running log of every change applied to the Pi, newest first —
   read this first when picking the host back up.
 - `REBUILD.md`: bare-metal rebuild procedure (config tarball + DB backups +
