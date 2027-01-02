@@ -101,9 +101,10 @@ applied, when, and how.
   (`4fde263`); rolling windows read a 30-day hot slice. Exact parity vs the
   dict implementation verified on a static snapshot of the live DB, including
   a checkpoint-resumed refresh (44.1 s cold build → 15.8 s resumed).
-- `[host]` Deployed the events/checkpoints `arena.py`. Scheduled workers use
-  it immediately; the server process still needs one restart
-  (`sudo systemctl restart drain-lit`) to load it for on-demand paths.
+- `[host]` Deployed the events/checkpoints `arena.py` and restarted
+  `drain-lit` (2027-01-01 21:12 EST, HTTP 200). Production `arena.db` now holds
+  ~372k persisted events, ~2.5k checkpoints, and per-account stats, with the
+  build cursor at the latest trade.
 
 ### Host hygiene
 
