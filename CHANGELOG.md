@@ -86,6 +86,12 @@ applied, when, and how.
   `cjs675/ci-tester` on GitHub. The `lit-explorer` runner is untouched. Only the
   orphaned systemd unit is left on the Pi — see open items.
 
+- `[host]` Applied this log's follow-ups: reinstalled `sqlite-maintain.service`
+  with `--upload-keep 100`; restarted `rclone-azcold.service` so the mount loads
+  the rotated key (verified with a real read, since the 72 h directory cache had
+  been disguising it); and removed the orphaned `ci-tester` unit. The Pi now runs
+  a single registered runner, `lit-explorer`.
+
 ### Credential remediation (Azure storage key)
 
 - `[host]` The `azcold` account key (`cjsilvacold2027`) was found in plaintext in
@@ -164,47 +170,24 @@ applied, when, and how.
 
 ## Open items
 
-1. `[host]` Delete the orphaned `ci-tester` runner unit (enabled, inactive). Its
-   `ExecStart` points at `/home/data/development/test/.github/workflows/actions-runner/runsvc.sh`,
-   which no longer exists — `/home/data/development/` is empty — so it would fail
-   if it ever started. The GitHub half is already done (its offline runner
-   registration was deregistered):
+1. `[host]` **Hardware is still on shared public WiFi and passively cooled.**
+   `wlan0` carries everything while `eth0` has no carrier, so wiring it needs
+   both a second cable and a switch. Both items are tracked in the `lighter`
+   repo's incident post-mortem §7. Ethernet is the single biggest win: ~34 Mbps
+   now against ~450 Mbps wired.
 
-   ```bash
-   sudo systemctl disable --now actions.runner.cjs675-ci-tester.pi4.service
-   sudo rm /etc/systemd/system/actions.runner.cjs675-ci-tester.pi4.service \
-           /etc/systemd/system/multi-user.target.wants/actions.runner.cjs675-ci-tester.pi4.service
-   sudo systemctl daemon-reload && sudo systemctl reset-failed
-   ```
+2. `[host]` **Check the Azure for Students credit expiry.** Student credit is
+   typically valid 12 months, and when it lapses the subscription can be disabled
+   and the storage account's contents deleted — taking the offsite backups with
+   it. The budget is not the risk: the whole pipeline runs at roughly
+   $0.17/month, so $56 covers it for years. The expiry date is. (Not readable
+   from the CLI here — the Consumption API returns `None` for cost on this
+   subscription and no budgets are configured.)
 
-2. `[host]` **Credential exposure — remediated, one step left.** The Azure
-   storage account key that sat in plaintext in shell history has been rotated;
-   the exposed value is invalid. But the Pi's `rclone-azcold.service` mount still
-   holds the **old** key in memory, so restart it to load the new one:
+3. `[repo]` **Decide the `arena_worker` refresh interval.** It runs every 120 s
+   (`stop_event.wait(120.0)` in `lighter`'s `server.py`) and now measures ~65 s
+   wall / ~40 s CPU per cycle — roughly double the post-mortem's 31.9 s, most
+   likely from database growth — making it the largest sustained CPU consumer on
+   the box. Lengthening the interval is the cheapest lever. Note a persistent
+   worker would save nothing: spawn plus import measures ~85 ms, 0.3% of the job.
 
-   ```bash
-   sudo systemctl restart rclone-azcold.service
-   ```
-
-   Until then its directory listing keeps working from the 72 h cache, which
-   disguises the failure — a real read will error.
-
-3. `[host]` Host hardware still on shared public WiFi (`wlan0`; `eth0` has no
-   carrier) and passive cooling. Both are tracked in the `lighter` repo's
-   incident post-mortem §7.
-
-4. `[host]` **Install the corrected `sqlite-maintain.service`.** The
-   `--upload-keep 100` retention fix is authored and deployed to
-   `/home/data/install_sqlite_timer.sh`, but the live unit still runs the old
-   `--upload-keep 7`, so tonight's run would still prune inside Cold's 90-day
-   window:
-
-   ```bash
-   sudo bash /home/data/install_sqlite_timer.sh
-   ```
-
-5. `[host]` The Azure for Students credit expires (student credit is typically
-   valid 12 months), and when it lapses the subscription can be disabled and the
-   storage account's contents deleted — which would take the offsite backups with
-   it. Worth checking the expiry in the portal. The budget is a non-issue: the
-   whole pipeline runs at roughly $0.17/month.
