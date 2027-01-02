@@ -75,6 +75,21 @@ applied, when, and how.
   reclaimed ~580 MB of SD card. The installed `codex` CLI is untouched; CI
   autofix still resolves it.
 
+### Credential remediation (Azure storage key)
+
+- `[host]` The `azcold` account key (`cjsilvacold2027`) was found in plaintext in
+  shell history on **two** machines — the Pi's `~/.bash_history` and the Mac's
+  `~/.zsh_history` — both from the original
+  `rclone config create azcold azureblob account=… key=…` invocation.
+- `[host]` Scrubbed both history files (one line each) and deleted the
+  `.pre-scrub.bak` copies taken while editing, since they held the secret.
+- `[host]` Added recurrence guards: `HISTIGNORE` in the Pi's `~/.bashrc`, and
+  `HISTORY_IGNORE` + `setopt HIST_IGNORE_SPACE` in the Mac's `~/.zshrc`.
+- `[host]` **Rotated the account key, zero-downtime rolling:** regenerated the
+  then-unused `key2`, repointed both rclone configs at it, verified both
+  machines, then regenerated the leaked `key1` so the exposed value is dead
+  (verified by hash). Both machines re-verified after propagation.
+
 ### Repository
 
 - `[repo]` Dropped dead `db-maintenance.py` and stale `lighter.service`; added
@@ -149,11 +164,17 @@ applied, when, and how.
 
    Then remove it in GitHub → `cjs675/ci-tester` → Settings → Actions → Runners.
 
-2. `[host]` **Credential exposure.** `~/.bash_history` on the Pi contains the
-   Azure storage account key in plaintext, from the original
-   `rclone config create azcold azureblob account=… key=…` line. The file is mode
-   600 and owned by `data`, but the key should be treated as exposed: rotate it,
-   update the `azcold` remote, and scrub that history line.
+2. `[host]` **Credential exposure — remediated, one step left.** The Azure
+   storage account key that sat in plaintext in shell history has been rotated;
+   the exposed value is invalid. But the Pi's `rclone-azcold.service` mount still
+   holds the **old** key in memory, so restart it to load the new one:
+
+   ```bash
+   sudo systemctl restart rclone-azcold.service
+   ```
+
+   Until then its directory listing keeps working from the 72 h cache, which
+   disguises the failure — a real read will error.
 
 3. `[host]` Host hardware still on shared public WiFi (`wlan0`; `eth0` has no
    carrier) and passive cooling. Both are tracked in the `lighter` repo's
