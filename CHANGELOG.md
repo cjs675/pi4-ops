@@ -51,6 +51,13 @@ applied, when, and how.
   the first run of the new unit.
 - `[host]` `rclone-azcold.service` added — mounts `azcold:rpi4-backups` at
   `/home/data/azcold-mount` (FUSE, `--vfs-cache-mode writes`, 512 M cache).
+- `[host]` **Retention corrected for the Cold tier.** The storage account's
+  default tier is Cold, which has a 90-day minimum, but the unit first pruned
+  remote backups at 7 days — so every nightly prune incurred an early-deletion
+  charge of ~$0.137/month, roughly 11x the storage cost itself. Remote retention
+  is now `--upload-keep 100` (outside the 90-day window, 10-day margin):
+  ~$0.166/month total, so about the same cost but with 100 days of history
+  instead of 7.
 
 ### Host hygiene
 
@@ -179,3 +186,19 @@ applied, when, and how.
 3. `[host]` Host hardware still on shared public WiFi (`wlan0`; `eth0` has no
    carrier) and passive cooling. Both are tracked in the `lighter` repo's
    incident post-mortem §7.
+
+4. `[host]` **Install the corrected `sqlite-maintain.service`.** The
+   `--upload-keep 100` retention fix is authored and deployed to
+   `/home/data/install_sqlite_timer.sh`, but the live unit still runs the old
+   `--upload-keep 7`, so tonight's run would still prune inside Cold's 90-day
+   window:
+
+   ```bash
+   sudo bash /home/data/install_sqlite_timer.sh
+   ```
+
+5. `[host]` The Azure for Students credit expires (student credit is typically
+   valid 12 months), and when it lapses the subscription can be disabled and the
+   storage account's contents deleted — which would take the offsite backups with
+   it. Worth checking the expiry in the portal. The budget is a non-issue: the
+   whole pipeline runs at roughly $0.17/month.
