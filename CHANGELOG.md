@@ -59,6 +59,29 @@ applied, when, and how.
   ~$0.166/month total, so about the same cost but with 100 days of history
   instead of 7.
 
+### Arena refresh duty cycle
+
+- `[repo]` Raised the arena scheduled wait in `lighter` from 120 s to 300 s
+  (`LIT_ARENA_REFRESH_INTERVAL_S`, commit `96e64eb`) and raised
+  `DEFAULT_CACHE_TTL_S` from 300 s to 600 s so the served cache does not age out
+  between scheduled refreshes. The loop period is therefore ~338 s: about 38 s
+  of refresh plus a 300 s wait.
+- `[host]` Deployed only the two changed source files to the live checkout
+  (its `server.py` predates the profile-prewarm work in Mac `main`, so the whole
+  file was intentionally not copied) and restarted `drain-lit`. Service is active
+  and returning HTTP 200.
+- `[repo]` Re-measured the refresh cleanly at **37.8 s wall / 35.2 s user CPU**.
+  Trade count has grown from 611k to 725,015 (+18.7%), almost exactly matching
+  the 31.9 s → 37.8 s (+18.5%) duration increase, so there is no evidence of a
+  regression. An earlier ~65 s sample was contaminated by concurrent diagnostic
+  work. Phase split: ~9.5 s loading fills, ~5 s building the arena index, ~0.1 s
+  side queries, and ~21 s of pure-Python leaderboard computation.
+- `[host]` Measured SQLite `cache_size` at the default 2 MiB, 8 MiB, 32 MiB,
+  64 MiB, and 32 MiB plus 256 MiB `mmap_size`. No material benefit: the SQLite
+  phase is one sequential scan, the repeated side queries take only ~60 ms, and
+  the majority of the refresh is Python after the data is loaded. No cache-size
+  change was made.
+
 ### Host hygiene
 
 - `[host]` `cups.service` / `.socket` / `.path` disabled — a print stack on a
@@ -184,10 +207,4 @@ applied, when, and how.
    from the CLI here — the Consumption API returns `None` for cost on this
    subscription and no budgets are configured.)
 
-3. `[repo]` **Decide the `arena_worker` refresh interval.** It runs every 120 s
-   (`stop_event.wait(120.0)` in `lighter`'s `server.py`) and now measures ~65 s
-   wall / ~40 s CPU per cycle — roughly double the post-mortem's 31.9 s, most
-   likely from database growth — making it the largest sustained CPU consumer on
-   the box. Lengthening the interval is the cheapest lever. Note a persistent
-   worker would save nothing: spawn plus import measures ~85 ms, 0.3% of the job.
 
