@@ -26,6 +26,9 @@ import os
 import socket
 import subprocess
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -70,6 +73,7 @@ class Config:
     shed_units: tuple[str, ...]
     shutdown_action: str
     enforce: bool
+    kuma_push_url: str
 
 
 def _env_float(name: str, default: float) -> float:
@@ -99,6 +103,7 @@ def load_config() -> Config:
         shutdown_action=os.environ.get("PI_WATCHDOG_SHUTDOWN_ACTION", "poweroff"),
         enforce=os.environ.get("PI_WATCHDOG_ENFORCE", "1").lower()
         not in {"0", "false", "no"},
+        kuma_push_url=os.environ.get("PI_WATCHDOG_KUMA_PUSH_URL", "").strip(),
     )
 
 
@@ -196,6 +201,21 @@ def sd_notify(state: str) -> None:
         pass
 
 
+def _kuma_ping(cfg: Config, status: str, msg: str) -> None:
+    """Best-effort Uptime Kuma push alert; never blocks or breaks the guardian."""
+    if not cfg.kuma_push_url:
+        return
+    sep = "&" if "?" in cfg.kuma_push_url else "?"
+    url = (
+        cfg.kuma_push_url + sep + urllib.parse.urlencode({"status": status, "msg": msg})
+    )
+    try:
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            logger.info("Kuma push (%s) -> HTTP %s", status, resp.status)
+    except (OSError, urllib.error.URLError) as exc:
+        logger.warning("Kuma push failed: %s", exc)
+
+
 def act(
     action: str, temp: float, cfg: Config, shed_done: bool, shutdown_done: bool
 ) -> tuple[bool, bool]:
@@ -204,6 +224,7 @@ def act(
         logger.critical(
             "PANIC: %.1f°C >= %.0f°C — powering off immediately", temp, cfg.panic_c
         )
+        _kuma_ping(cfg, "down", f"thermal panic {temp:.1f}C - powering off")
         run_cmd(["systemctl", cfg.shutdown_action])
         return True, True
     if action == "shutdown":
@@ -213,6 +234,7 @@ def act(
             cfg.shutdown_c,
             cfg.shutdown_action,
         )
+        _kuma_ping(cfg, "down", f"thermal shutdown {temp:.1f}C sustained")
         run_cmd(["systemctl", cfg.shutdown_action])
         return True, True
     if action == "shed":
@@ -222,6 +244,7 @@ def act(
             cfg.shed_c,
             " ".join(cfg.shed_units),
         )
+        _kuma_ping(cfg, "down", f"thermal shed {temp:.1f}C sustained")
         run_cmd(["systemctl", "stop", "--no-block", *cfg.shed_units])
         return True, shutdown_done
     if action == "warn":
@@ -238,7 +261,7 @@ def run_watchdog() -> None:
     cfg = load_config()
     logger.info(
         "Thermal guardian: warn=%.0f shed=%.0f shutdown=%.0f panic=%.0f "
-        "sustain=%d interval=%ds enforce=%s action=%s units=%s",
+        "sustain=%d interval=%ds enforce=%s action=%s units=%s kuma=%s",
         cfg.warn_c,
         cfg.shed_c,
         cfg.shutdown_c,
@@ -248,6 +271,7 @@ def run_watchdog() -> None:
         cfg.enforce,
         cfg.shutdown_action,
         ",".join(cfg.shed_units),
+        "configured" if cfg.kuma_push_url else "off",
     )
     sd_notify("READY=1")
 

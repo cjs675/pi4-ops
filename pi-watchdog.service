@@ -24,6 +24,12 @@ Environment=PI_WATCHDOG_SHUTDOWN_ACTION=poweroff
 # first unit, silently shedding just one of the five.
 Environment="PI_WATCHDOG_SHED_UNITS=drain-lit drain-ink drain-eyes drain-dir gpu-market"
 Environment=PI_WATCHDOG_ENFORCE=1
+# Optional Uptime Kuma push alert on shed/shutdown/panic. The push URL contains
+# a token, so it lives in a root-only env file, never in this unit:
+#   /etc/default/pi-watchdog-kuma (mode 600):
+#     PI_WATCHDOG_KUMA_PUSH_URL=https://<kuma>/api/push/<token>
+# The leading "-" makes the file optional; absent/empty means no pinging.
+EnvironmentFile=-/etc/default/pi-watchdog-kuma
 
 ExecStart=/usr/bin/python3 /home/data/pi4-ops/pi-watchdog.py
 Restart=always

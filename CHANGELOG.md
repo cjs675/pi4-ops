@@ -139,6 +139,31 @@ applied, when, and how.
   been disguising it); and removed the orphaned `ci-tester` unit. The Pi now runs
   a single registered runner, `lit-explorer`.
 
+### Hardening: oomd, memory caps, guardian alerts, config backup
+
+- `[host]` Installed and enabled `systemd-oomd`. It cannot activate until the
+  kernel exposes PSI: `psi=1` was appended to `/boot/firmware/cmdline.txt`,
+  effective on next reboot (verify `/proc/pressure/memory` exists and
+  `systemctl is-active systemd-oomd` after rebooting).
+- `[host]` Added generous `MemoryMax` drop-ins for the previously uncapped
+  user services: `drain-dir` 128M, `cf-main` 256M, `beszel-hub` 256M,
+  `beszel-agent` 128M, `pihole-FTL` 256M, `rclone-azcold` 768M. System units
+  remain uncapped (normal); oomd covers their pressure.
+- `[repo]` Thermal guardian now pushes a Uptime Kuma `down` alert on
+  shed/shutdown/panic (best-effort, 5 s timeout, never blocks the guardian).
+  The token-bearing URL lives only in root-only
+  `/etc/default/pi-watchdog-kuma` (template created; **fill in a real push URL
+  to activate**), referenced from the unit via `EnvironmentFile=-`.
+- `[repo]` Quarterly configuration backup: `backup-config.sh` tars systemd
+  units/drop-ins, `/etc` config, firmware config, and this repo (secrets
+  excluded), uploads to `azcold:rpi4-backups/config/` with manifest + SHA256.
+  First tarball created and verified on Azure (177 entries).
+- `[host]` `pi4-config-backup.timer` installed and enabled (next run
+  2027-04-01 04:00, then quarterly).
+- `[repo]` `REBUILD.md`: bare-metal rebuild procedure — base OS, secret
+  recreation, tarball restore, DB restore from Azure, service enablement,
+  verification checklist.
+
 ### Credential remediation (Azure storage key)
 
 - `[host]` The `azcold` account key (`cjsilvacold2027`) was found in plaintext in

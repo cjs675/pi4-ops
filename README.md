@@ -6,6 +6,11 @@ Designed for self-hosted edge servers (e.g. running `lighter` / `lit motion` via
 ## Contents
 - `CHANGELOG.md`: running log of every change applied to the Pi, newest first —
   read this first when picking the host back up.
+- `REBUILD.md`: bare-metal rebuild procedure (config tarball + DB backups +
+  secret recreation steps).
+- `backup-config.sh` + `pi4-config-backup.{service,timer}`: quarterly
+  configuration tarball to Azure Cold Storage (`azcold:rpi4-backups/config/`).
+  Secrets are excluded by design; see `REBUILD.md`.
 - `BASELINE.md`: Before-state analysis and goals for the Pi 4 host optimizations.
 - `pi-watchdog.py` + `pi-watchdog.service`: thermal guardian — monitors CPU
   temperature and throttling flags, and enforces graduated fail-safes

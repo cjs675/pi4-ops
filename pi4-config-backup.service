@@ -1,0 +1,14 @@
+[Unit]
+Description=Quarterly Pi configuration backup to Azure Cold Storage
+
+[Service]
+Type=oneshot
+User=data
+Environment=HOME=/home/data
+ExecStart=/home/data/pi4-ops/backup-config.sh
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryHigh=128M
+MemoryMax=256M
+TimeoutStartSec=30min
