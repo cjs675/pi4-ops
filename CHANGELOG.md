@@ -152,8 +152,10 @@ applied, when, and how.
 - `[repo]` Thermal guardian now pushes a Uptime Kuma `down` alert on
   shed/shutdown/panic (best-effort, 5 s timeout, never blocks the guardian).
   The token-bearing URL lives only in root-only
-  `/etc/default/pi-watchdog-kuma` (template created; **fill in a real push URL
-  to activate**), referenced from the unit via `EnvironmentFile=-`.
+  `/etc/default/pi-watchdog-kuma`, referenced from the unit via
+  `EnvironmentFile=-`. Push URL configured (loopback) and test-pinged
+  successfully (`{"ok":true}`); guardian logs `kuma=configured`. Recovery:
+  after a shed, restart the app units, then ping the monitor `up`.
 - `[repo]` Quarterly configuration backup: `backup-config.sh` tars systemd
   units/drop-ins, `/etc` config, firmware config, and this repo (secrets
   excluded), uploads to `azcold:rpi4-backups/config/` with manifest + SHA256.
