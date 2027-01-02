@@ -64,8 +64,8 @@ applied, when, and how.
 - `[repo]` Raised the arena scheduled wait in `lighter` from 120 s to 300 s
   (`LIT_ARENA_REFRESH_INTERVAL_S`, commit `96e64eb`) and raised
   `DEFAULT_CACHE_TTL_S` from 300 s to 600 s so the served cache does not age out
-  between scheduled refreshes. The loop period is therefore ~338 s: about 38 s
-  of refresh plus a 300 s wait.
+  between scheduled refreshes. The loop period is therefore ~324 s: about 24 s
+  of refresh plus a 300 s wait (see the follow-up below).
 - `[host]` Deployed only the two changed source files to the live checkout
   (its `server.py` predates the profile-prewarm work in Mac `main`, so the whole
   file was intentionally not copied) and restarted `drain-lit`. Service is active
@@ -81,6 +81,13 @@ applied, when, and how.
   phase is one sequential scan, the repeated side queries take only ~60 ms, and
   the majority of the refresh is Python after the data is loaded. No cache-size
   change was made.
+- `[repo]` Profiling then showed the compute phase was dominated by repeated
+  filtering/sorting, rolling-hour scans, market-mix scans, and curve
+  construction for discarded candidates. Optimized those paths (commit
+  `43ac636`): **compute 20.5 s → 5.6 s** and **full worker 37.8 s → 23.8 s** on
+  the Pi, with existing batched-vs-individual parity tests passing.
+- `[host]` Deployed the optimized `arena.py`/`alpha.py` and restarted
+  `drain-lit` (active, HTTP 200).
 
 ### Host hygiene
 
