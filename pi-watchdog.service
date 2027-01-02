@@ -1,0 +1,42 @@
+[Unit]
+Description=Pi 4 Thermal Guardian (monitoring + graduated fail-safes)
+Documentation=file:/home/data/pi4-ops/pi-watchdog.py
+After=multi-user.target
+
+[Service]
+Type=notify
+User=root
+
+# Escalation thresholds in Celsius. Each level must persist SUSTAIN samples
+# (at INTERVAL_S apart) before it fires; PANIC is immediate.
+#   warn  -> log only
+#   shed  -> stop the heavy app units, keeping ssh/tailscale/alerting up
+#   shutdown -> graceful poweroff
+#   panic -> immediate poweroff
+Environment=PI_WATCHDOG_INTERVAL_S=10
+Environment=PI_WATCHDOG_SUSTAIN=6
+Environment=PI_WATCHDOG_WARN_C=75
+Environment=PI_WATCHDOG_SHED_C=82
+Environment=PI_WATCHDOG_SHUTDOWN_C=88
+Environment=PI_WATCHDOG_PANIC_C=92
+Environment=PI_WATCHDOG_SHUTDOWN_ACTION=poweroff
+Environment=PI_WATCHDOG_SHED_UNITS=drain-lit drain-ink drain-eyes drain-dir gpu-market
+Environment=PI_WATCHDOG_ENFORCE=1
+
+ExecStart=/usr/bin/python3 /home/data/pi4-ops/pi-watchdog.py
+Restart=always
+RestartSec=10
+
+# The guardian sd_notify's every loop; if it ever wedges, systemd restarts it
+# rather than leaving the host unwatched.
+WatchdogSec=120
+
+# Safety service: high priority, but not realtime, and tightly bounded.
+Nice=-5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=0
+MemoryMax=96M
+CPUQuota=10%
+
+[Install]
+WantedBy=multi-user.target
